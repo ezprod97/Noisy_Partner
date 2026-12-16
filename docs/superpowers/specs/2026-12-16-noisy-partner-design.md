@@ -94,6 +94,22 @@ Reference: **Nod** (iOS), which starts a focus session when the phone is laid fa
 
 The on-screen reaction happens in every mode.
 
+### Look and feel (from the screen mockups)
+
+Mockups: https://claude.ai/artifact/KV1tEfJMTZKHDfhfkX8GKD (Start, Face down, Pickup, Summary).
+
+- Dark night-blue ground (#15172B, #0E0F1E face down), coral partner (#FF7A59), lilac accent (#B9A7FF). Rounded display font (Fredoka) for headings and partner lines, Inter for body.
+- The partner is a drawn round face with expressions: content, asleep (face down), annoyed (pickup), proud (summary).
+- **Animated background on every screen**, dimmed (about 45%) so content stays in front. Four silhouette scenes take turns, one at a time, about 5 s each with a fade:
+  1. A crowd of 50+ people walking left-to-right and right-to-left, heads down over glowing phones.
+  2. A couple at a candlelit dinner, each on their phone.
+  3. A student sitting on a stack of books in a library, scrolling.
+  4. A close-up phone with a feed scrolling under a thumb.
+- Depth of field: far walkers most blurred, middle slightly, near sharp.
+- Partner quotes always sit on a solid or frosted panel so they stay readable over the background.
+- The background stands still when the phone's Reduce Motion setting is on.
+- Silhouette style may be refined later from the owner's AI-generated reference images.
+
 ## Calls I made (correct any of these)
 
 - **Ending a session:** an explicit "End session" button; no automatic timeout in v1.
