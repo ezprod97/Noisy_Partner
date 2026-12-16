@@ -22,6 +22,11 @@ import UserNotifications
         replyHandler.controller = controller
         UNUserNotificationCenter.current().delegate = replyHandler
         PickupNotifier.registerCategory()
+        #if DEBUG
+        if let i = CommandLine.arguments.firstIndex(of: "-demo"), i + 1 < CommandLine.arguments.count {
+            controller.loadDemo(CommandLine.arguments[i + 1])
+        }
+        #endif
     }
 }
 
@@ -32,8 +37,7 @@ struct NoisyPartnerApp: App {
 
     var body: some Scene {
         WindowGroup {
-            Text("Noisy Partner")
-                .environment(model.controller)
+            RootView(controller: model.controller, store: model.store, soundSettings: model.soundSettings)
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {

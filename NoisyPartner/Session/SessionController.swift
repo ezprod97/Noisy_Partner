@@ -20,8 +20,8 @@ import UIKit
 @MainActor @Observable final class SessionController {
     enum Phase: Equatable { case idle, waitingFaceDown, faceDown, prompting, summary }
 
-    private(set) var session: Session?
-    private(set) var phase: Phase = .idle
+    fileprivate(set) var session: Session?
+    fileprivate(set) var phase: Phase = .idle
     private(set) var partnerLine: String = "Phone down. Eyes up."
     private(set) var expression: PartnerExpression = .content
     private(set) var lastSummary: SessionSummary?
@@ -146,8 +146,29 @@ import UIKit
         say(.longStreak(minutes: minutes))
     }
 
-    private func say(_ situation: Situation) {
+    fileprivate func say(_ situation: Situation) {
         partnerLine = lines.line(for: situation)
         expression = lines.expression(for: situation)
     }
 }
+
+#if DEBUG
+extension SessionController {
+    /// Debug only: jump to a screen with sample data (launch argument `-demo facedown|pickup|summary`).
+    func loadDemo(_ name: String) {
+        let start = now().addingTimeInterval(-42 * 60)
+        var s = Session(mode: .date, startedAt: start)
+        s.recordPickup(at: start.addingTimeInterval(5 * 60)); s.answerLatest(mood: .meh, reason: .bored, note: nil)
+        s.recordPutBack(at: start.addingTimeInterval(6 * 60))
+        s.recordPickup(at: start.addingTimeInterval(11 * 60)); s.answerLatest(mood: .anxious, reason: .message, note: nil)
+        s.recordPutBack(at: start.addingTimeInterval(11.5 * 60))
+        session = s
+        switch name {
+        case "facedown": phase = .faceDown; say(.longStreak(minutes: 30))
+        case "pickup": session?.recordPickup(at: now()); phase = .prompting; say(.pickedUp)
+        case "summary": end()
+        default: break
+        }
+    }
+}
+#endif

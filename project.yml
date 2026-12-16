@@ -13,6 +13,13 @@ targets:
     sources: [NoisyPartner]
     dependencies:
       - package: NoisyPartnerKit
+    info:
+      path: NoisyPartner/Info.plist
+      properties:
+        UIAppFonts: [Fredoka.ttf, Inter.ttf]
+        UILaunchScreen:
+          UIColorName: ""
+        UIUserInterfaceStyle: Dark
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.noisypartner.NoisyPartner
