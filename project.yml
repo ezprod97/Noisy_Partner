@@ -1,0 +1,44 @@
+name: NoisyPartner
+options:
+  bundleIdPrefix: app.noisypartner
+  deploymentTarget:
+    iOS: "17.0"
+packages:
+  NoisyPartnerKit:
+    path: NoisyPartnerKit
+targets:
+  NoisyPartner:
+    type: application
+    platform: iOS
+    sources: [NoisyPartner]
+    dependencies:
+      - package: NoisyPartnerKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.noisypartner.NoisyPartner
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSMotionUsageDescription: "Noisy Partner notices when you pick up your phone during a session."
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        CODE_SIGN_STYLE: Automatic
+        SWIFT_VERSION: "6.0"
+  NoisyPartnerTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [NoisyPartnerTests]
+    dependencies:
+      - target: NoisyPartner
+      - package: NoisyPartnerKit
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "6.0"
+schemes:
+  NoisyPartner:
+    build:
+      targets:
+        NoisyPartner: all
+        NoisyPartnerTests: [test]
+    test:
+      targets: [NoisyPartnerTests]
