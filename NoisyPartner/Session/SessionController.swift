@@ -1,7 +1,10 @@
 import Foundation
 import NoisyPartnerKit
 import Observation
+import OSLog
 import UIKit
+
+private let log = Logger(subsystem: "app.noisypartner", category: "session")
 
 @MainActor protocol FeedbackPlaying { func pickup(mode: Mode) }
 @MainActor protocol PickupNotifying {
@@ -55,6 +58,33 @@ import UIKit
         setDeviceKeepAwake(true)
         notifier.prepare()
         motion.start { [weak self] in self?.ingest($0) }
+        persist()
+    }
+
+    /// At launch: resume a session the app was killed during, or close it if it is stale (> 12 h idle).
+    func recoverUnfinishedSession() {
+        guard session == nil,
+              let s = (try? store.all())?.first(where: { $0.endedAt == nil }) else { return }
+        let last = s.pickups.last
+        let lastActivity = [s.startedAt, last?.at, last?.returnedAt].compactMap { $0 }.max() ?? s.startedAt
+        if now().timeIntervalSince(lastActivity) > 12 * 3600 {
+            var closed = s
+            closed.end(at: lastActivity)
+            save(closed)
+            return
+        }
+        session = s
+        detector.reset()
+        lastStreakAnnounced = 0
+        if let last, last.returnedAt == nil {
+            phase = .prompting
+            say(.pickedUp)
+        } else {
+            phase = .waitingFaceDown
+            say(.sessionStart(s.mode))
+        }
+        setDeviceKeepAwake(true)
+        motion.start { [weak self] in self?.ingest($0) }
     }
 
     @discardableResult
@@ -63,9 +93,14 @@ import UIKit
         setDeviceKeepAwake(false)
         notifier.cancelAll()
         let endDate = now()
+        // Lifting the phone to reach "End session" is not a pickup.
+        if let last = session?.pickups.last, last.returnedAt == nil, last.mood == nil, last.reason == nil,
+           last.note == nil, endDate.timeIntervalSince(last.at) <= 10 {
+            session?.pickups.removeLast()
+        }
         session?.end(at: endDate)
         let s = session ?? Session(mode: .date, startedAt: endDate)
-        try? store.save(s)
+        save(s)
         let summary = SessionSummary(s, now: endDate)
         lastSummary = summary
         say(.sessionEnd(summary, s.mode))
@@ -85,11 +120,13 @@ import UIKit
     func answer(mood: Mood?, reason: Reason?, note: String?) {
         session?.answerLatest(mood: mood, reason: reason, note: note)
         say(.answered(mood: mood, reason: reason))
+        persist()
     }
 
     func skip() {
         session?.answerLatest(mood: nil, reason: nil, note: nil)
         say(.skipped)
+        persist()
     }
 
     /// Reply from the fallback notification: reason (and typed note) only; keeps any mood already given.
@@ -102,6 +139,13 @@ import UIKit
 
     func appDidEnterBackground() {
         detector.reset()
+        // Left the app straight from face down (lifted < 1 s, or locked): that is a pickup too.
+        if phase == .faceDown {
+            session?.recordPickup(at: now())
+            phase = .prompting
+            say(.pickedUp)
+            persist()
+        }
         guard phase == .prompting, let last = session?.pickups.last, last.mood == nil, last.reason == nil else { return }
         notifier.schedule(after: 5)
     }
@@ -120,6 +164,7 @@ import UIKit
             if phase == .prompting { putBack(at: date) } else { phase = .faceDown }
         case .pickedUp(let at):
             session?.recordPickup(at: Date(timeIntervalSince1970: at))
+            persist()
             if let mode = session?.mode { feedback.pickup(mode: mode) }
             lastStreakAnnounced = 0
             phase = .prompting
@@ -136,6 +181,7 @@ import UIKit
         session?.recordPutBack(at: date)
         phase = .faceDown
         say(.putBack)
+        persist()
     }
 
     private func announceStreakIfDue(at date: Date) {
@@ -144,6 +190,12 @@ import UIKit
         guard minutes >= 10, minutes % 10 == 0, minutes != lastStreakAnnounced else { return }
         lastStreakAnnounced = minutes
         say(.longStreak(minutes: minutes))
+    }
+
+    private func persist() { if let session { save(session) } }
+
+    private func save(_ s: Session) {
+        do { try store.save(s) } catch { log.error("Saving session failed: \(error.localizedDescription)") }
     }
 
     fileprivate func say(_ situation: Situation) {

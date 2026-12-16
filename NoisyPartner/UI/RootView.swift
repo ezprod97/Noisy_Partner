@@ -13,7 +13,7 @@ struct RootView: View {
         ZStack {
             (controller.phase == .faceDown || controller.phase == .waitingFaceDown ? Palette.night : Palette.ground)
                 .ignoresSafeArea()
-            SceneBackground()
+            SceneBackground(phase: controller.phase)
             content
         }
         .preferredColorScheme(.dark)

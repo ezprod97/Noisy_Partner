@@ -96,3 +96,107 @@ let base: TimeInterval = 1_800_000_000
     #expect(try h.store.all().count == 1)
     #expect(h.controller.phase == .summary)
 }
+
+// MARK: Final-review fixes
+
+@MainActor struct ClockHarness {
+    let motion = FakeMotion(), feedback = SpyFeedback(), notifier = SpyNotifier()
+    let container: ModelContainer
+    let store: SessionStore
+    let clock: ClockBox
+    init(container: ModelContainer? = nil) throws {
+        let c = try container ?? ModelContainer(for: SessionRecord.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        self.container = c
+        store = SessionStore(context: ModelContext(c), container: c)
+        clock = ClockBox()
+    }
+    func make() -> SessionController {
+        let clock = self.clock
+        return SessionController(motion: motion, store: store, feedback: feedback, notifier: notifier,
+                                 lines: PartnerLines(seed: 1), now: { clock.now }, setDeviceKeepAwake: { _ in })
+    }
+}
+@MainActor final class ClockBox { var now = Date(timeIntervalSince1970: base) }
+
+@Test @MainActor func liftingToEndDoesNotCountAPickup() throws {   // review #1
+    let h = try ClockHarness(); let c = h.make()
+    c.start(mode: .date)
+    h.motion.push(1.0, from: 0, to: 60)
+    h.motion.push(-0.3, from: 60, to: 62)
+    h.clock.now = Date(timeIntervalSince1970: base + 63)
+    let summary = c.end()
+    #expect(summary.pickupCount == 0)
+}
+
+@Test @MainActor func answeredPickupStillCountsWhenEnding() throws {
+    let h = try ClockHarness(); let c = h.make()
+    c.start(mode: .date)
+    h.motion.push(1.0, from: 0, to: 60); h.motion.push(-0.3, from: 60, to: 62)
+    c.answer(mood: .meh, reason: .bored, note: nil)
+    h.clock.now = Date(timeIntervalSince1970: base + 63)
+    #expect(c.end().pickupCount == 1)
+}
+
+@Test @MainActor func backgroundWhileFaceDownCountsAPickup() throws {   // review #2
+    let h = try ClockHarness(); let c = h.make()
+    c.start(mode: .eating)
+    h.motion.push(1.0, from: 0, to: 30)
+    h.clock.now = Date(timeIntervalSince1970: base + 30.5)
+    c.appDidEnterBackground()
+    #expect(c.session?.pickups.count == 1)
+    #expect(c.phase == .prompting)
+    #expect(h.notifier.scheduled == [5])
+}
+
+@Test @MainActor func pickupIsSavedBeforeSessionEnds() throws {   // review #3
+    let h = try ClockHarness(); let c = h.make()
+    c.start(mode: .eating)
+    h.motion.push(1.0, from: 0, to: 2); h.motion.push(-0.3, from: 2, to: 3.3)
+    c.answer(mood: .tired, reason: .message, note: nil)
+    let saved = try h.store.all()
+    #expect(saved.first?.pickups.first?.reason == .message)
+    #expect(saved.first?.endedAt == nil)
+}
+
+@Test @MainActor func relaunchResumesRecentUnfinishedSession() throws {   // review #3
+    let h = try ClockHarness(); let c = h.make()
+    c.start(mode: .eating)
+    h.motion.push(1.0, from: 0, to: 2); h.motion.push(-0.3, from: 2, to: 3.3)
+    // app killed; a new controller over the same store
+    let h2c = h.make()
+    h.clock.now = Date(timeIntervalSince1970: base + 120)
+    h2c.recoverUnfinishedSession()
+    #expect(h2c.session?.pickups.count == 1)
+    #expect(h2c.phase == .prompting)
+    h2c.answerFromNotification(reason: .bored, note: nil)
+    #expect(try h.store.all().first?.pickups.first?.reason == .bored)
+}
+
+@Test @MainActor func relaunchEndsStaleUnfinishedSession() throws {
+    let h = try ClockHarness(); let c = h.make()
+    c.start(mode: .date)
+    h.motion.push(1.0, from: 0, to: 2)
+    let later = h.make()
+    h.clock.now = Date(timeIntervalSince1970: base + 13 * 3600)
+    later.recoverUnfinishedSession()
+    #expect(later.session == nil && later.phase == .idle)
+    #expect(try h.store.all().first?.endedAt != nil)
+}
+
+@Test func backgroundAnimationPausesWhileFaceDown() {   // review #4
+    #expect(SceneBackground.isPaused(phase: .faceDown, reduceMotion: false))
+    #expect(SceneBackground.isPaused(phase: .waitingFaceDown, reduceMotion: false))
+    #expect(!SceneBackground.isPaused(phase: .idle, reduceMotion: false))
+    #expect(SceneBackground.isPaused(phase: .idle, reduceMotion: true))
+}
+
+@Test @MainActor func corruptStoreFallsBackInsteadOfCrashing() throws {   // review #5
+    let dir = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    let url = dir.appending(path: "NoisyPartner.store")
+    try Data("not a database".utf8).write(to: url)
+    let container = AppModel.makeContainer(at: url)
+    let store = SessionStore(context: ModelContext(container), container: container)
+    try store.save(Session(mode: .date, startedAt: Date()))
+    #expect(try store.all().count == 1)
+}

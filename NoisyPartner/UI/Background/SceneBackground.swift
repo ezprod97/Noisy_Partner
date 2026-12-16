@@ -23,6 +23,7 @@ struct SceneBackground: View {
     static let vignette = Color(hex: 0x373C76)
     static let glow = Palette.lilac
 
+    var phase: SessionController.Phase = .idle
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let walkers = SceneBackground.walkers(seed: 7)
 
@@ -41,6 +42,11 @@ struct SceneBackground: View {
         }
     }
 
+    /// Frozen while the phone lies face down (screen is dark) and when Reduce Motion is on.
+    nonisolated static func isPaused(phase: SessionController.Phase, reduceMotion: Bool) -> Bool {
+        reduceMotion || phase == .faceDown || phase == .waitingFaceDown
+    }
+
     nonisolated static func sceneIndex(at t: TimeInterval) -> Int {
         Int(t.truncatingRemainder(dividingBy: slot * Double(sceneCount)) / slot)
     }
@@ -51,7 +57,7 @@ struct SceneBackground: View {
     }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { context in
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: Self.isPaused(phase: phase, reduceMotion: reduceMotion))) { context in
             let t = reduceMotion ? 3 : context.date.timeIntervalSinceReferenceDate
             Canvas { ctx, size in
                 let index = Self.sceneIndex(at: t)

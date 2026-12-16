@@ -1,4 +1,5 @@
 import NoisyPartnerKit
+import OSLog
 import SwiftData
 import SwiftUI
 import UserNotifications
@@ -14,19 +15,36 @@ import UserNotifications
     init() {
         let support = URL.applicationSupportDirectory
         try? FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
-        container = try! ModelContainer(for: SessionRecord.self,
-                                        configurations: ModelConfiguration(url: support.appending(path: "NoisyPartner.store")))
+        container = Self.makeContainer(at: support.appending(path: "NoisyPartner.store"))
         store = SessionStore(context: container.mainContext, container: container)
         controller = SessionController(motion: LiveMotionSource(), store: store,
                                        feedback: FeedbackPlayer(settings: soundSettings), notifier: PickupNotifier())
         replyHandler.controller = controller
         UNUserNotificationCenter.current().delegate = replyHandler
         PickupNotifier.registerCategory()
+        controller.recoverUnfinishedSession()
         #if DEBUG
         if let i = CommandLine.arguments.firstIndex(of: "-demo"), i + 1 < CommandLine.arguments.count {
             controller.loadDemo(CommandLine.arguments[i + 1])
         }
         #endif
+    }
+}
+
+extension AppModel {
+    /// Opens the store; if it can't be opened, moves it aside and starts fresh, and as a last resort uses memory.
+    nonisolated static func makeContainer(at url: URL) -> ModelContainer {
+        let log = Logger(subsystem: "app.noisypartner", category: "store")
+        if let c = try? ModelContainer(for: SessionRecord.self, configurations: ModelConfiguration(url: url)) { return c }
+        log.error("Store could not be opened; moving it aside.")
+        let stamp = Int(Date().timeIntervalSince1970)
+        for suffix in ["", "-shm", "-wal"] {
+            let file = URL(filePath: url.path() + suffix)
+            try? FileManager.default.moveItem(at: file, to: URL(filePath: url.path() + ".broken-\(stamp)" + suffix))
+        }
+        if let c = try? ModelContainer(for: SessionRecord.self, configurations: ModelConfiguration(url: url)) { return c }
+        log.error("Fresh store failed too; using memory only.")
+        return try! ModelContainer(for: SessionRecord.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
     }
 }
 

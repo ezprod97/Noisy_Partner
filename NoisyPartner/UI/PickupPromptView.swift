@@ -73,6 +73,8 @@ struct PickupPromptView: View {
                         .buttonStyle(PrimaryButtonStyle())
                     Button("Skip (I'll notice)") { mood = nil; reason = nil; note = ""; controller.skip(); done = true }
                         .font(.ui(15)).foregroundStyle(Color(hex: 0xFFB199)).frame(minHeight: 44)
+                    Button("End session") { controller.end() }
+                        .buttonStyle(SecondaryButtonStyle())
                 }
                 .padding(.top, 8)
             }
