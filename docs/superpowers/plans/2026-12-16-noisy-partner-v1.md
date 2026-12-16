@@ -237,7 +237,7 @@ No tests: this is a learning build. Its only deliverable is a findings note that
     #expect(lines.line(for: .answered(mood: .anxious, reason: .message)) == "Okay… answer it. I'll be right here.")
 }
 @Test func boredSulks() { #expect(lines.expression(for: .answered(mood: .meh, reason: .bored)) == .annoyed) }
-@Test func streakInterpolatesMinutes() { #expect(allStreakLines(40).contains { $0.contains("40 minutes") }) }
+@Test func streakInterpolatesMinutes() { #expect(allStreakLines(40).allSatisfy { $0.contains("40 minutes") }) }  // every streak line names the minutes
 @Test func noShamingWords() { #expect(PartnerLines.allLines.allSatisfy { line in !banned.contains { line.lowercased().contains($0) } }) }
 @Test func everyModeHasStartLines() { #expect(Mode.allCases.allSatisfy { !PartnerLines.startLines(for: $0).isEmpty }) }
 ```
