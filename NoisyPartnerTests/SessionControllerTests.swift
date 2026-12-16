@@ -18,7 +18,8 @@ let base: TimeInterval = 1_800_000_000
 
 @MainActor final class SpyFeedback: FeedbackPlaying { var calls: [Mode] = []; func pickup(mode: Mode) { calls.append(mode) } }
 @MainActor final class SpyNotifier: PickupNotifying {
-    var scheduled: [TimeInterval] = []; var cancels = 0
+    var scheduled: [TimeInterval] = []; var cancels = 0; var prepared = 0
+    func prepare() { prepared += 1 }
     func schedule(after: TimeInterval) { scheduled.append(after) }
     func cancelAll() { cancels += 1 }
 }

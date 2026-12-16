@@ -5,6 +5,8 @@ import UIKit
 
 @MainActor protocol FeedbackPlaying { func pickup(mode: Mode) }
 @MainActor protocol PickupNotifying {
+    /// Called on every session start; asks for notification permission the first time.
+    func prepare()
     func schedule(after: TimeInterval)
     func cancelAll()
 }
@@ -51,6 +53,7 @@ import UIKit
         phase = .waitingFaceDown
         say(.sessionStart(mode))
         setDeviceKeepAwake(true)
+        notifier.prepare()
         motion.start { [weak self] in self?.ingest($0) }
     }
 
