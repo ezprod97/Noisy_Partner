@@ -44,7 +44,7 @@ struct SceneBackground: View {
 
     /// Frozen while the phone lies face down (screen is dark) and when Reduce Motion is on.
     nonisolated static func isPaused(phase: SessionController.Phase, reduceMotion: Bool) -> Bool {
-        reduceMotion || phase == .faceDown || phase == .waitingFaceDown
+        reduceMotion || phase == .faceDown   // screen is against the table then; nobody sees it
     }
 
     nonisolated static func sceneIndex(at t: TimeInterval) -> Int {

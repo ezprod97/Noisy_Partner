@@ -214,7 +214,8 @@ let base: TimeInterval = 1_800_000_000
 
 @Test func backgroundAnimationPausesWhileFaceDown() {   // review #4
     #expect(SceneBackground.isPaused(phase: .faceDown, reduceMotion: false))
-    #expect(SceneBackground.isPaused(phase: .waitingFaceDown, reduceMotion: false))
+    #expect(!SceneBackground.isPaused(phase: .waitingFaceDown, reduceMotion: false))   // visible while settling in
+    #expect(!SceneBackground.isPaused(phase: .prompting, reduceMotion: false))
     #expect(!SceneBackground.isPaused(phase: .idle, reduceMotion: false))
     #expect(SceneBackground.isPaused(phase: .idle, reduceMotion: true))
 }
