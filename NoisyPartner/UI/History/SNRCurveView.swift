@@ -29,6 +29,7 @@ struct SNRCurveView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Signal, last 14 days").font(.display(17)).foregroundStyle(Palette.text)
+                SNRInfoButton().padding(.vertical, -14).padding(.leading, -10)
                 Spacer()
                 Text("% of time phone down").font(.ui(12)).foregroundStyle(Palette.muted)
             }

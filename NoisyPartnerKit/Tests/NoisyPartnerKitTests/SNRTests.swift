@@ -70,3 +70,12 @@ private let owner = session(1160, [(164, 188), (677, 691), (1052, 1072)])
     #expect(s.to == 677)
     #expect(Session(mode: .date, startedAt: t0).longestStretch() == nil)
 }
+
+@Test func explainerMatchesTheMaths() {
+    let text = SNR.explainer.map { $0.title + " " + $0.body }.joined(separator: " ")
+    #expect(SNR.explainer.count >= 4)
+    #expect(text.contains("30 s"))
+    #expect(text.contains("80 / 20"))
+    #expect(text.contains("2 minutes"))
+    #expect(text.contains("87 / 13"))
+}

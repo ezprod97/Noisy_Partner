@@ -22,6 +22,7 @@ struct SNRCard: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Signal to noise").font(.ui(14)).foregroundStyle(Palette.muted)
+                SNRInfoButton().padding(.vertical, -14)
                 Spacer()
                 Text("target 80 / 20").font(.ui(13)).foregroundStyle(Palette.muted)
             }

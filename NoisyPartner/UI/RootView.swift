@@ -19,6 +19,7 @@ struct RootView: View {
         .preferredColorScheme(.dark)
         #if DEBUG
         .task { if CommandLine.arguments.contains("history") { showHistory = true } }
+        .sheet(isPresented: .constant(CommandLine.arguments.contains("snrhelp"))) { SNRExplainerView() }
         #endif
         .sheet(isPresented: $showHistory) { HistoryView(store: store) }
         .sheet(isPresented: $showSettings, onDismiss: { settingsVersion += 1 }) { SettingsView(soundSettings: soundSettings) }

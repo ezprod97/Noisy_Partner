@@ -64,3 +64,22 @@ extension Session {
         return (r.from.timeIntervalSince(startedAt), r.to.timeIntervalSince(startedAt))
     }
 }
+
+extension SNR {
+    /// The plain-language explanation shown behind the ⓘ button, built from the real constants.
+    public static var explainer: [(title: String, body: String)] {
+        let refocus = Int(refocusCost), minMinutes = Int(minimumDuration / 60)
+        return [
+            ("Signal and noise",
+             "Signal is the time your phone stayed down. Noise is the time it spent in your hand."),
+            ("Every pickup costs a little more",
+             "Each pickup adds \(refocus) s of noise on top, because it takes a moment to get your focus back after even a quick glance."),
+            ("Reading your score",
+             "87 / 13 means 87% of the session was signal and 13% was noise. Higher first number, cleaner session."),
+            ("The target: \(target) / \(100 - target)",
+             "Aim for \(target) / \(100 - target) or better: most of your time on what matters, a little room for real life. It's the dashed line on your charts."),
+            ("Days and short sessions",
+             "Sessions under \(minMinutes) minutes don't get a score. A day's score weighs each session by its length, so one long, focused session counts more than a quick slip."),
+        ]
+    }
+}
