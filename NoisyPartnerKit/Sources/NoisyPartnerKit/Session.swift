@@ -51,16 +51,20 @@ public struct Session: Codable, Equatable, Sendable, Identifiable {
     }
 
     /// Spans when the phone lay untouched: start→first pickup, each return→next pickup, last return→end/now.
-    private func untouchedSpans(now: Date) -> [TimeInterval] {
+    func untouchedRanges(now: Date) -> [(from: Date, to: Date)] {
         let end = clamp(now)
-        var spans: [TimeInterval] = []
+        var ranges: [(from: Date, to: Date)] = []
         var from: Date? = startedAt
         for p in pickups {
-            if let f = from { spans.append(max(0, p.at.timeIntervalSince(f))) }
+            if let f = from { ranges.append((f, max(f, p.at))) }
             from = p.returnedAt
         }
-        if let f = from { spans.append(max(0, end.timeIntervalSince(f))) } else { spans.append(0) }
-        return spans
+        if let f = from { ranges.append((f, max(f, end))) } else { ranges.append((end, end)) }
+        return ranges
+    }
+
+    private func untouchedSpans(now: Date) -> [TimeInterval] {
+        untouchedRanges(now: now).map { $0.to.timeIntervalSince($0.from) }
     }
 
     public func longestUntouched(now: Date) -> TimeInterval { untouchedSpans(now: now).max() ?? 0 }
