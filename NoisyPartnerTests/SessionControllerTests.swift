@@ -230,3 +230,28 @@ let base: TimeInterval = 1_800_000_000
     try store.save(Session(mode: .date, startedAt: Date()))
     #expect(try store.all().count == 1)
 }
+
+@Test @MainActor func endHeadlineUsesScore() throws {   // v2 Task 4
+    let h = try ClockHarness(); let c = h.make()
+    h.clock.now = Date(timeIntervalSince1970: base)
+    c.start(mode: .workStudy)
+    h.motion.push(1.0, from: 0, to: 300)
+    h.motion.push(-0.3, from: 300, to: 330)
+    h.motion.push(1.0, from: 330, to: 600)
+    h.clock.now = Date(timeIntervalSince1970: base + 600)
+    c.end()
+    let session = try #require(c.session)
+    let snr = try #require(SNR(session))
+    #expect(PartnerLines.snrLines(signalPercent: snr.signalPercent).contains(c.partnerLine))
+}
+
+@Test @MainActor func endHeadlineFallsBackWhenTooShort() throws {
+    let h = try ClockHarness(); let c = h.make()
+    h.clock.now = Date(timeIntervalSince1970: base)
+    c.start(mode: .workStudy)
+    h.motion.push(1.0, from: 0, to: 60)
+    h.clock.now = Date(timeIntervalSince1970: base + 60)
+    c.end()
+    let all = [90, 75, 50].flatMap(PartnerLines.snrLines(signalPercent:))
+    #expect(!all.contains(c.partnerLine))
+}

@@ -30,7 +30,7 @@ struct HistoryView: View {
             .sheet(item: $opened) { s in
                 let sum = SessionSummary(s, now: s.endedAt ?? s.startedAt)
                 var lines = PartnerLines(seed: UInt64(abs(s.id.hashValue)))
-                SummaryView(summary: sum, headline: lines.line(for: .sessionEnd(sum, s.mode)),
+                SummaryView(summary: sum, session: s, headline: lines.line(for: .sessionEnd(sum, s.mode)),
                             closing: lines.closingLine(for: sum), doneTitle: "Close") { opened = nil }
                     .background(Palette.ground)
             }

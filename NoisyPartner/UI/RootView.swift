@@ -34,7 +34,7 @@ struct RootView: View {
                 .id(controller.session?.pickups.count ?? 0)
         case .summary:
             if let summary = controller.lastSummary {
-                SummaryView(summary: summary, headline: controller.partnerLine, closing: controller.closingLine,
+                SummaryView(summary: summary, session: controller.session ?? Session(mode: summary.mode, startedAt: .now), headline: controller.partnerLine, closing: controller.closingLine,
                             doneTitle: "New session") { controller.returnToStart() }
             }
         }

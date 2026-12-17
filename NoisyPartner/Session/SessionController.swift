@@ -108,7 +108,7 @@ private let log = Logger(subsystem: "app.noisypartner", category: "session")
         save(s)
         let summary = SessionSummary(s, now: endDate)
         lastSummary = summary
-        say(.sessionEnd(summary, s.mode))
+        if let snr = SNR(s) { say(.sessionScored(signalPercent: snr.signalPercent)) } else { say(.sessionEnd(summary, s.mode)) }
         closingLine = lines.closingLine(for: summary)
         phase = .summary
         return summary
