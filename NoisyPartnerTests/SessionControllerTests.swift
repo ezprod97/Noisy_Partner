@@ -255,3 +255,28 @@ let base: TimeInterval = 1_800_000_000
     let all = [90, 75, 50].flatMap(PartnerLines.snrLines(signalPercent:))
     #expect(!all.contains(c.partnerLine))
 }
+
+@Test @MainActor func endHeadlineMatchesWhatHistoryShows() throws {   // final review #2
+    let h = try ClockHarness(); let c = h.make()
+    h.clock.now = Date(timeIntervalSince1970: base)
+    c.start(mode: .workStudy)
+    h.motion.push(1.0, from: 0, to: 300)
+    h.motion.push(-0.3, from: 300, to: 330)
+    h.motion.push(1.0, from: 330, to: 600)
+    h.clock.now = Date(timeIntervalSince1970: base + 600)
+    let summary = c.end()
+    let s = try #require(c.session)
+    let snr = try #require(SNR(s))
+    var lines = PartnerLines(seed: PartnerLines.seed(for: s.id))
+    #expect(c.partnerLine == lines.line(for: .sessionScored(signalPercent: snr.signalPercent)))
+    #expect(c.closingLine == lines.closingLine(for: summary))
+}
+
+@Test @MainActor func summaryOffersHistoryAtSessionEnd() throws {   // final review #1
+    let s = Session(mode: .date, startedAt: Date(timeIntervalSince1970: base), endedAt: Date(timeIntervalSince1970: base + 600))
+    var opened = false
+    let view = SummaryView(summary: SessionSummary(s, now: s.endedAt!), session: s, headline: "", closing: "",
+                           doneTitle: "New session", onDone: {}, onHistory: { opened = true })
+    view.onHistory?()
+    #expect(opened)
+}

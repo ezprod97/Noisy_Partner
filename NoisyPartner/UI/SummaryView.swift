@@ -8,6 +8,8 @@ struct SummaryView: View {
     let closing: String
     let doneTitle: String
     let onDone: () -> Void
+    /// Shown at the end of a session only; from History it would be circular.
+    var onHistory: (() -> Void)? = nil
 
     var body: some View {
         ScrollView {
@@ -46,7 +48,13 @@ struct SummaryView: View {
 
                 if !closing.isEmpty { QuotePanel(text: closing, size: 18) }
 
-                Button(doneTitle, action: onDone).buttonStyle(PrimaryButtonStyle()).padding(.top, 8)
+                HStack(spacing: 12) {
+                    if let onHistory {
+                        Button("History", action: onHistory).buttonStyle(SecondaryButtonStyle())
+                    }
+                    Button(doneTitle, action: onDone).buttonStyle(PrimaryButtonStyle())
+                }
+                .padding(.top, 8)
             }
             .padding(.horizontal, 24).padding(.top, 12).padding(.bottom, 20)
         }

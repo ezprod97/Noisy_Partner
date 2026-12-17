@@ -38,7 +38,8 @@ struct RootView: View {
         case .summary:
             if let summary = controller.lastSummary {
                 SummaryView(summary: summary, session: controller.session ?? Session(mode: summary.mode, startedAt: .now), headline: controller.partnerLine, closing: controller.closingLine,
-                            doneTitle: "New session") { controller.returnToStart() }
+                            doneTitle: "New session", onDone: { controller.returnToStart() },
+                            onHistory: { controller.returnToStart(); showHistory = true })
             }
         }
     }

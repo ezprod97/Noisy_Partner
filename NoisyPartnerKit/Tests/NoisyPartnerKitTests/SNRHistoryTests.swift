@@ -99,3 +99,12 @@ private func s(_ start: Date, _ duration: TimeInterval, _ pickups: [(TimeInterva
     #expect(!g.shifted(by: -1).canGoBack(earliest: d(2026, 11, 3)))
     #expect(g.shifted(by: -1).monthStart == cal.startOfDay(for: d(2026, 11, 1)))
 }
+
+@Test func gridCellsAreStartOfDayWhereDSTStartsAtMidnight() {   // final review
+    var santiago = Calendar(identifier: .gregorian)
+    santiago.timeZone = TimeZone(identifier: "America/Santiago")!
+    for month in 1...12 {
+        let g = MonthGrid(month: santiago.date(from: DateComponents(year: 2026, month: month, day: 15, hour: 12))!, calendar: santiago)
+        for case let day? in g.cells { #expect(day == santiago.startOfDay(for: day)) }
+    }
+}

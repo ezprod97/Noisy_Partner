@@ -108,8 +108,12 @@ private let log = Logger(subsystem: "app.noisypartner", category: "session")
         save(s)
         let summary = SessionSummary(s, now: endDate)
         lastSummary = summary
-        if let snr = SNR(s) { say(.sessionScored(signalPercent: snr.signalPercent)) } else { say(.sessionEnd(summary, s.mode)) }
-        closingLine = lines.closingLine(for: summary)
+        // Seeded by session id, so History shows the same headline and closing later.
+        var sessionLines = PartnerLines(seed: PartnerLines.seed(for: s.id))
+        let situation: Situation = SNR(s).map { .sessionScored(signalPercent: $0.signalPercent) } ?? .sessionEnd(summary, s.mode)
+        partnerLine = sessionLines.line(for: situation)
+        expression = sessionLines.expression(for: situation)
+        closingLine = sessionLines.closingLine(for: summary)
         phase = .summary
         return summary
     }
