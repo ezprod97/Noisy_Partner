@@ -25,3 +25,8 @@ Spike: `Spikes/FaceDownSpike` (gitignored). Core Motion device motion at 10 Hz, 
 **Gate passed for detection.** The approach in the spec works while the app is open.
 
 **New design issue (needs a decision):** the v1 app treats leaving the app during a face-down session as a pickup (`appDidEnterBackground`). Locking the phone while it lies face down also triggers that, so a habitual lock would be counted as a pickup, and the rest of the session is unobserved.
+
+## Decision (owner, 2026-12-17): A + B
+
+- **A.** Going to the background while the last sample is still face down (z ≥ 0.8) is a lock, not a pickup. Nothing is recorded; on return to the foreground, one pickup is recorded at the return time and the prompt is shown. Leaving the app after a lift still counts immediately, as before. Cost: a lock-screen glance without unlocking is not seen; if iOS kills the app while it is locked, that unlock is not counted.
+- **B.** The face-down screen says: "Leave me open — I can't watch if you lock me."

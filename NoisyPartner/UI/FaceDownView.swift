@@ -30,7 +30,7 @@ struct FaceDownView: View {
                 Spacer(minLength: 0)
 
                 VStack(spacing: 12) {
-                    Text("Screen goes dark while the phone is face down.")
+                    Text("Leave me open — I can't watch if you lock me.\nThe screen goes dark on its own.")
                         .font(.ui(14)).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
                     Button("End session") { controller.end() }.buttonStyle(SecondaryButtonStyle())
                 }

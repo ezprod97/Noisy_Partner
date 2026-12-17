@@ -141,12 +141,41 @@ let base: TimeInterval = 1_800_000_000
     let h = try ClockHarness(); let c = h.make()
     c.start(mode: .eating)
     h.motion.push(1.0, from: 0, to: 30)
+    h.motion.push(-0.3, from: 30, to: 30.5)   // lifted, then left the app within the 1 s hold
     h.clock.now = Date(timeIntervalSince1970: base + 30.5)
     c.appDidEnterBackground()
     #expect(c.session?.pickups.count == 1)
     #expect(c.phase == .prompting)
     #expect(h.notifier.scheduled == [5])
 }
+
+@Test @MainActor func lockingWhileFaceDownIsNotAPickup() throws {   // spike finding 5
+    let h = try ClockHarness(); let c = h.make()
+    c.start(mode: .eating)
+    h.motion.push(1.0, from: 0, to: 30)
+    h.clock.now = Date(timeIntervalSince1970: base + 30)
+    c.appDidEnterBackground()
+    #expect(c.session?.pickups.isEmpty == true)
+    #expect(c.phase == .faceDown)
+    #expect(h.notifier.scheduled.isEmpty)
+}
+
+@Test @MainActor func unlockingAfterFaceDownLockCountsOnePickupAtReturn() throws {   // spike finding 5
+    let h = try ClockHarness(); let c = h.make()
+    c.start(mode: .eating)
+    h.motion.push(1.0, from: 0, to: 30)
+    h.clock.now = Date(timeIntervalSince1970: base + 30)
+    c.appDidEnterBackground()
+    h.clock.now = Date(timeIntervalSince1970: base + 600)
+    c.appWillEnterForeground()
+    #expect(c.session?.pickups.count == 1)
+    #expect(c.session?.pickups.first?.at == Date(timeIntervalSince1970: base + 600))
+    #expect(c.phase == .prompting)
+    #expect(h.feedback.calls == [.eating])
+    c.appWillEnterForeground()   // a second foreground without a lock adds nothing
+    #expect(c.session?.pickups.count == 1)
+}
+
 
 @Test @MainActor func pickupIsSavedBeforeSessionEnds() throws {   // review #3
     let h = try ClockHarness(); let c = h.make()

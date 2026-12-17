@@ -39,6 +39,10 @@ private let log = Logger(subsystem: "app.noisypartner", category: "session")
     private let setDeviceKeepAwake: @MainActor (Bool) -> Void
     private var detector = PickupDetector()
     private var lastStreakAnnounced = 0
+    /// Last raw gravity z, to tell a lock (phone still face down) from leaving the app after a lift.
+    private var lastZ: Double?
+    /// Locked while lying face down: the unlock on return is the pickup.
+    private var lockedFaceDown = false
 
     init(motion: MotionSource, store: SessionStore, feedback: FeedbackPlaying, notifier: PickupNotifying,
          lines: PartnerLines = PartnerLines(), now: @escaping @MainActor () -> Date = { Date() },
@@ -53,6 +57,7 @@ private let log = Logger(subsystem: "app.noisypartner", category: "session")
         session = Session(mode: mode, startedAt: now())
         detector.reset()
         lastStreakAnnounced = 0
+        lastZ = nil; lockedFaceDown = false
         phase = .waitingFaceDown
         say(.sessionStart(mode))
         setDeviceKeepAwake(true)
@@ -139,7 +144,13 @@ private let log = Logger(subsystem: "app.noisypartner", category: "session")
 
     func appDidEnterBackground() {
         detector.reset()
-        // Left the app straight from face down (lifted < 1 s, or locked): that is a pickup too.
+        // Still face down: nobody can be looking at the screen, so this is a lock, not a pickup.
+        // Core Motion stops while locked; the unlock on return is counted then.
+        if phase == .faceDown, let z = lastZ, z >= detector.faceDownZ {
+            lockedFaceDown = true
+            return
+        }
+        // Left the app after lifting (within the 1 s hold): that is a pickup too.
         if phase == .faceDown {
             session?.recordPickup(at: now())
             phase = .prompting
@@ -152,6 +163,15 @@ private let log = Logger(subsystem: "app.noisypartner", category: "session")
 
     func appWillEnterForeground() {
         notifier.cancelAll()
+        guard lockedFaceDown else { return }
+        lockedFaceDown = false
+        guard phase == .faceDown else { return }
+        session?.recordPickup(at: now())
+        persist()
+        if let mode = session?.mode { feedback.pickup(mode: mode) }
+        lastStreakAnnounced = 0
+        phase = .prompting
+        say(.pickedUp)
     }
 
     // MARK: Motion
@@ -159,6 +179,7 @@ private let log = Logger(subsystem: "app.noisypartner", category: "session")
     private func ingest(_ sample: GravitySample) {
         guard session != nil, phase != .summary, phase != .idle else { return }
         let date = Date(timeIntervalSince1970: sample.time)
+        lastZ = sample.z
         switch detector.ingest(sample) {
         case .settledFaceDown:
             if phase == .prompting { putBack(at: date) } else { phase = .faceDown }
