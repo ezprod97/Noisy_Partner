@@ -1,0 +1,42 @@
+import NoisyPartnerKit
+import SwiftUI
+
+struct RootView: View {
+    let controller: SessionController
+    let store: SessionStore
+    let soundSettings: SoundSettings
+    @State private var showHistory = false
+    @State private var showSettings = false
+    @State private var settingsVersion = 0
+
+    var body: some View {
+        ZStack {
+            (controller.phase == .faceDown || controller.phase == .waitingFaceDown ? Palette.night : Palette.ground)
+                .ignoresSafeArea()
+            SceneBackground(phase: controller.phase)
+            content
+        }
+        .preferredColorScheme(.dark)
+        .sheet(isPresented: $showHistory) { HistoryView(store: store) }
+        .sheet(isPresented: $showSettings, onDismiss: { settingsVersion += 1 }) { SettingsView(soundSettings: soundSettings) }
+    }
+
+    @ViewBuilder private var content: some View {
+        switch controller.phase {
+        case .idle:
+            StartView(controller: controller, soundSettings: soundSettings,
+                      openHistory: { showHistory = true }, openSettings: { showSettings = true })
+                .id(settingsVersion)
+        case .waitingFaceDown, .faceDown:
+            FaceDownView(controller: controller)
+        case .prompting:
+            PickupPromptView(controller: controller)
+                .id(controller.session?.pickups.count ?? 0)
+        case .summary:
+            if let summary = controller.lastSummary {
+                SummaryView(summary: summary, headline: controller.partnerLine, closing: controller.closingLine,
+                            doneTitle: "New session") { controller.returnToStart() }
+            }
+        }
+    }
+}
