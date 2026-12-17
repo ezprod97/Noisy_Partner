@@ -240,6 +240,21 @@ extension SessionController {
         case "facedown": phase = .faceDown; say(.longStreak(minutes: 30))
         case "pickup": session?.recordPickup(at: now()); phase = .prompting; say(.pickedUp)
         case "summary": end()
+        case "history":
+            // 14 days of sample sessions ending today, a few days skipped.
+            session = nil
+            let day: TimeInterval = 86_400
+            for back in 0..<14 where ![2, 5, 9].contains(back) {
+                let start = now().addingTimeInterval(-Double(back) * day - 3 * 3600)
+                var d = Session(mode: back % 2 == 0 ? .workStudy : .eating, startedAt: start)
+                for k in 0..<(back % 4 + 1) {
+                    let at = start.addingTimeInterval(Double(k + 1) * 420)
+                    d.recordPickup(at: at); d.answerLatest(mood: .meh, reason: .message, note: nil)
+                    d.recordPutBack(at: at.addingTimeInterval(Double(20 + back * 9)))
+                }
+                d.end(at: start.addingTimeInterval(40 * 60))
+                save(d)
+            }
         default: break
         }
     }

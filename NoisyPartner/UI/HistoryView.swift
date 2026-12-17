@@ -4,38 +4,39 @@ import SwiftUI
 struct HistoryView: View {
     let store: SessionStore
     @Environment(\.dismiss) private var dismiss
-    @State private var sessions: [Session] = []
+    @State private var model: HistoryModel?
     @State private var opened: Session?
 
     var body: some View {
         NavigationStack {
-            List(sessions) { s in
-                let sum = SessionSummary(s, now: s.endedAt ?? s.startedAt)
-                Button { opened = s } label: {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("\(s.mode.title) · \(s.startedAt.formatted(date: .abbreviated, time: .shortened))")
-                            .font(.display(17)).foregroundStyle(Palette.text)
-                        Text("\(sum.pickupCount) pickups · longest streak \(formatMinutes(sum.longestUntouched))")
-                            .font(.ui(14)).foregroundStyle(Palette.muted)
+            ZStack {
+                Palette.ground.ignoresSafeArea()
+                SceneBackground(phase: .idle)
+                ScrollView {
+                    if let model {
+                        VStack(alignment: .leading, spacing: 16) {
+                            Text(model.weekLine).font(.ui(15)).foregroundStyle(Color(hex: 0xC9CBE6))
+                            MonthCalendarView(model: model)
+                            SNRCurveView(curve: model.curve)
+                            DaySessionsView(day: model.selectedDay, sessions: model.sessionsOnSelectedDay) { opened = $0 }
+                        }
+                        .padding(.horizontal, 24).padding(.bottom, 24)
                     }
-                    .frame(minHeight: 44)
                 }
-                .listRowBackground(Palette.card)
             }
-            .overlay { if sessions.isEmpty { Text("No sessions yet.").font(.ui(16)).foregroundStyle(Palette.muted) } }
-            .scrollContentBackground(.hidden)
-            .background(Palette.ground)
-            .navigationTitle("Past sessions")
+            .navigationTitle("History")
             .toolbar { Button("Close") { dismiss() } }
             .sheet(item: $opened) { s in
                 let sum = SessionSummary(s, now: s.endedAt ?? s.startedAt)
-                var lines = PartnerLines(seed: UInt64(abs(s.id.hashValue)))
-                SummaryView(summary: sum, session: s, headline: lines.line(for: .sessionEnd(sum, s.mode)),
+                var lines = PartnerLines(seed: PartnerLines.seed(for: s.id))
+                let headline = SNR(s).map { lines.line(for: .sessionScored(signalPercent: $0.signalPercent)) }
+                    ?? lines.line(for: .sessionEnd(sum, s.mode))
+                SummaryView(summary: sum, session: s, headline: headline,
                             closing: lines.closingLine(for: sum), doneTitle: "Close") { opened = nil }
                     .background(Palette.ground)
             }
         }
-        .task { sessions = (try? store.all()) ?? [] }
+        .task { model = HistoryModel(sessions: (try? store.all()) ?? [], today: .now, calendar: .current) }
         .preferredColorScheme(.dark)
     }
 }
