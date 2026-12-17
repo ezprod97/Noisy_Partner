@@ -10,7 +10,7 @@ import Observation
     let week: WeekSummary
     private(set) var grid: MonthGrid
     private(set) var selectedDay: Date
-    private let sessions: [Session]
+    private var sessions: [Session]
     private let earliest: Date?
     private let calendar: Calendar
 
@@ -38,6 +38,11 @@ import Observation
     func select(_ day: Date) {
         guard !isFuture(day) else { return }
         selectedDay = calendar.startOfDay(for: day)
+    }
+
+    /// Replaces a session after its after-session note was edited (scores don't change).
+    func update(_ s: Session) {
+        if let i = sessions.firstIndex(where: { $0.id == s.id }) { sessions[i] = s }
     }
 
     var sessionsOnSelectedDay: [Session] { SNRHistory.sessions(on: selectedDay, in: sessions, calendar: calendar) }

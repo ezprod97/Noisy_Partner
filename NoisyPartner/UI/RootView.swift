@@ -40,7 +40,8 @@ struct RootView: View {
             if let summary = controller.lastSummary {
                 SummaryView(summary: summary, session: controller.session ?? Session(mode: summary.mode, startedAt: .now), headline: controller.partnerLine, closing: controller.closingLine,
                             doneTitle: "New session", onDone: { controller.returnToStart() },
-                            onHistory: { controller.returnToStart(); showHistory = true })
+                            onHistory: { controller.returnToStart(); showHistory = true },
+                            onAfterFeeling: { controller.setAfterFeeling(mood: $0, note: $1) })
             }
         }
     }

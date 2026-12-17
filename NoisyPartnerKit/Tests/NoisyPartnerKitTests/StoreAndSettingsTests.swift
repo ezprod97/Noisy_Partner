@@ -41,3 +41,30 @@ import Testing
     #expect(buttons.allSatisfy { NotificationReply.reason(forActionId: NotificationReply.actionId(for: $0)) == $0 })
     #expect(NotificationReply.reason(forActionId: "nonsense") == nil)
 }
+
+@Test func afterFeelingTrimsAndCaps() {
+    var s = Session(mode: .date, startedAt: Date(timeIntervalSince1970: 0))
+    s.setAfterFeeling(mood: .happy, note: "  Finished the chapter \n")
+    #expect(s.afterMood == .happy)
+    #expect(s.afterNote == "Finished the chapter")
+    s.setAfterFeeling(mood: nil, note: "   ")
+    #expect(s.afterMood == nil)
+    #expect(s.afterNote == nil)
+    s.setAfterFeeling(mood: nil, note: String(repeating: "a", count: 200))
+    #expect(s.afterNote?.count == Session.afterNoteLimit)
+    #expect(Session.afterNoteLimit == 140)
+}
+
+@Test @MainActor func afterFeelingSurvivesStore() throws {
+    let container = try ModelContainer(for: SessionRecord.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+    let store = SessionStore(context: ModelContext(container), container: container)
+    var s = Session(mode: .workStudy, startedAt: Date(timeIntervalSince1970: 0), endedAt: Date(timeIntervalSince1970: 600))
+    try store.save(s)
+    #expect(try store.all().first?.afterNote == nil)
+    s.setAfterFeeling(mood: .tired, note: "Long day")
+    try store.save(s)
+    let loaded = try #require(try store.all().first)
+    #expect(loaded.afterMood == .tired)
+    #expect(loaded.afterNote == "Long day")
+    #expect(try store.all().count == 1)
+}

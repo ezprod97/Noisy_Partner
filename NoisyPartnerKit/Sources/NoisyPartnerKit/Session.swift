@@ -18,9 +18,22 @@ public struct Session: Codable, Equatable, Sendable, Identifiable {
     public let startedAt: Date
     public var endedAt: Date?
     public var pickups: [Pickup]
+    /// How the person felt once the session was over; both optional.
+    public private(set) var afterMood: Mood?
+    public private(set) var afterNote: String?
+    public static let afterNoteLimit = 140
 
-    public init(id: UUID = UUID(), mode: Mode, startedAt: Date, endedAt: Date? = nil, pickups: [Pickup] = []) {
+    public init(id: UUID = UUID(), mode: Mode, startedAt: Date, endedAt: Date? = nil, pickups: [Pickup] = [],
+                afterMood: Mood? = nil, afterNote: String? = nil) {
         self.id = id; self.mode = mode; self.startedAt = startedAt; self.endedAt = endedAt; self.pickups = pickups
+        setAfterFeeling(mood: afterMood, note: afterNote)
+    }
+
+    /// Trims the note, caps it at `afterNoteLimit` characters, and treats blank text as no note.
+    public mutating func setAfterFeeling(mood: Mood?, note: String?) {
+        afterMood = mood
+        let trimmed = (note ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        afterNote = trimmed.isEmpty ? nil : String(trimmed.prefix(Self.afterNoteLimit))
     }
 
     public mutating func recordPickup(at date: Date) {

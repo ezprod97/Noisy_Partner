@@ -10,6 +10,8 @@ struct SummaryView: View {
     let onDone: () -> Void
     /// Shown at the end of a session only; from History it would be circular.
     var onHistory: (() -> Void)? = nil
+    /// Saves the after-session mood and note; the card is hidden when nil.
+    var onAfterFeeling: ((Mood?, String?) -> Void)? = nil
 
     var body: some View {
         ScrollView {
@@ -31,6 +33,8 @@ struct SummaryView: View {
                     Text("Too short to score").font(.ui(15)).foregroundStyle(Palette.muted)
                         .frame(maxWidth: .infinity).padding(14).background(Palette.card, in: .rect(cornerRadius: 18))
                 }
+
+                if let onAfterFeeling { AfterFeelingCard(session: session, onChange: onAfterFeeling) }
 
                 HStack(spacing: 12) {
                     StatTile(label: "Pickups", value: "\(summary.pickupCount)")

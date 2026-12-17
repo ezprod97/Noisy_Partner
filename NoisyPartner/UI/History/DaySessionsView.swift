@@ -29,6 +29,10 @@ struct DaySessionsView: View {
                     Text("\(s.mode.title) · \(formatMinutes(s.duration(now: end)))").font(.ui(15, .semibold)).foregroundStyle(Palette.text)
                     Text("\(s.pickups.count) pickup\(s.pickups.count == 1 ? "" : "s") · longest \(formatMinutes(s.longestUntouched(now: end)))")
                         .font(.ui(13)).foregroundStyle(Palette.muted)
+                    if s.afterMood != nil || s.afterNote != nil {
+                        Text([s.afterMood?.emoji, s.afterNote].compactMap { $0 }.joined(separator: " "))
+                            .font(.ui(13)).foregroundStyle(Palette.lilacText).lineLimit(2)
+                    }
                 }
                 Spacer()
                 Text(snr?.label ?? "—").font(.display(20))

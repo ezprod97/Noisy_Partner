@@ -13,6 +13,7 @@ public enum Situation: Sendable {
     case longStreak(minutes: Int)
     case sessionEnd(SessionSummary, Mode)
     case sessionScored(signalPercent: Int)
+    case afterFeeling(Mood?)
 }
 
 /// Small deterministic generator so line choice can be seeded in tests.
@@ -77,6 +78,7 @@ public struct PartnerLines: Sendable {
             + [0, 2, 9].flatMap { n in Mode.allCases.map { headline(pickups: n, mode: $0) } }
             + closingPool
             + [90, 75, 50].flatMap(snrLines(signalPercent:))
+            + ([nil] + Mood.allCases.map(Optional.some)).flatMap(afterFeelingLines(mood:))
     }
 
     static func headline(pickups n: Int, mode: Mode) -> String {
@@ -104,6 +106,18 @@ public struct PartnerLines: Sendable {
         return ["Noisy one. Happens. Next round's yours.", "Lots of static today. I'm still here.", "Loud session. We'll tune it next time."]
     }
 
+    /// The partner's reply once an after-session mood or note is set.
+    public static func afterFeelingLines(mood: Mood?) -> [String] {
+        switch mood {
+        case .happy: return ["Noted. Proud of us.", "Look at you, glowing."]
+        case .meh: return ["Meh is honest. I'll take it.", "Noted. Tomorrow we aim for good."]
+        case .tired: return ["Tired but you did it. Rest now.", "Noted. Go recharge. You, not the phone."]
+        case .anxious: return ["Noted. Breathe. You showed up anyway.", "Thanks for telling me. One step at a time."]
+        case .stressed: return ["Stressed and still focused? Respect.", "Noted. Be gentle with yourself tonight."]
+        case .none: return ["Noted. I'll keep it safe.", "Written down. Thanks for sharing."]
+        }
+    }
+
     /// A stable seed per session, so its lines stay the same every time History opens.
     public static func seed(for id: UUID) -> UInt64 {
         let b = id.uuid
@@ -124,6 +138,7 @@ public struct PartnerLines: Sendable {
         case .longStreak(let minutes): return pick(Self.streakLines(minutes: minutes))
         case .sessionEnd(let summary, let mode): return Self.headline(pickups: summary.pickupCount, mode: mode)
         case .sessionScored(let p): return pick(Self.snrLines(signalPercent: p))
+        case .afterFeeling(let mood): return pick(Self.afterFeelingLines(mood: mood))
         }
     }
 
@@ -147,6 +162,7 @@ public struct PartnerLines: Sendable {
         case .longStreak: return .asleep
         case .sessionEnd(let summary, _): return summary.pickupCount <= 3 ? .proud : .content
         case .sessionScored(let p): return p >= SNR.target ? .proud : p >= 70 ? .content : .annoyed
+        case .afterFeeling: return .happy
         }
     }
 

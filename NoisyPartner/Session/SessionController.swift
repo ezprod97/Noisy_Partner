@@ -29,6 +29,8 @@ private let log = Logger(subsystem: "app.noisypartner", category: "session")
     private(set) var expression: PartnerExpression = .content
     private(set) var lastSummary: SessionSummary?
     private(set) var closingLine: String = ""
+    /// The partner's reply to the after-session note; empty until a mood or note is set.
+    private(set) var afterFeelingReply: String = ""
 
     private let motion: MotionSource
     private let store: SessionStore
@@ -116,6 +118,15 @@ private let log = Logger(subsystem: "app.noisypartner", category: "session")
         closingLine = sessionLines.closingLine(for: summary)
         phase = .summary
         return summary
+    }
+
+    /// Saves how the person feels after the session (both optional) and sets the partner's reply.
+    func setAfterFeeling(mood: Mood?, note: String?) {
+        guard var s = session else { return }
+        s.setAfterFeeling(mood: mood, note: note)
+        session = s
+        afterFeelingReply = AfterFeelingCard.reply(for: s)
+        persist()
     }
 
     func returnToStart() {

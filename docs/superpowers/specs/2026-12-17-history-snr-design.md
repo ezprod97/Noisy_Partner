@@ -123,3 +123,10 @@ Several lines per band, picked with the existing seeded generator.
   - the week line.
 - App tests for calendar month limits and day selection.
 - Checked on the owner's iPhone with their real sessions: History, the curve, and the summary for a new session.
+
+## Addendum (owner-approved 2026-12-17): after-session note
+
+- On the summary, under the score: **"How do you feel now?"** with the five pickup mood emojis and a one-line text box ("A few words…", max **140** characters). Both are optional. Text is trimmed, and blank text means no note.
+- It saves as you type (no button), with the session: two new optional fields, so existing sessions still load. It doesn't affect the score.
+- After a mood or note is set, the partner replies with one short line under the card (for example "Noted. Proud of us."). The no-shaming rule applies.
+- History rows show the emoji and note under the session. A summary opened from History can add or edit the note.

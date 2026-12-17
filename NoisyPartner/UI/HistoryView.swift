@@ -32,7 +32,13 @@ struct HistoryView: View {
                 let headline = SNR(s).map { lines.line(for: .sessionScored(signalPercent: $0.signalPercent)) }
                     ?? lines.line(for: .sessionEnd(sum, s.mode))
                 SummaryView(summary: sum, session: s, headline: headline,
-                            closing: lines.closingLine(for: sum), doneTitle: "Close") { opened = nil }
+                            closing: lines.closingLine(for: sum), doneTitle: "Close", onDone: { opened = nil },
+                            onAfterFeeling: { mood, note in
+                                var edited = s
+                                edited.setAfterFeeling(mood: mood, note: note)
+                                try? store.save(edited)
+                                model?.update(edited)
+                            })
                     .background(Palette.ground)
             }
         }

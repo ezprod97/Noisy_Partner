@@ -280,3 +280,17 @@ let base: TimeInterval = 1_800_000_000
     view.onHistory?()
     #expect(opened)
 }
+
+@Test @MainActor func afterFeelingIsSavedWithSession() throws {   // after-session note
+    let h = try ClockHarness(); let c = h.make()
+    h.clock.now = Date(timeIntervalSince1970: base)
+    c.start(mode: .workStudy)
+    h.motion.push(1.0, from: 0, to: 300)
+    h.clock.now = Date(timeIntervalSince1970: base + 300)
+    c.end()
+    c.setAfterFeeling(mood: .happy, note: "Finished the chapter")
+    let saved = try #require(try h.store.all().first)
+    #expect(saved.afterMood == .happy)
+    #expect(saved.afterNote == "Finished the chapter")
+    #expect(PartnerLines.afterFeelingLines(mood: .happy).contains(c.afterFeelingReply))
+}

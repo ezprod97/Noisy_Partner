@@ -8,6 +8,9 @@ public final class SessionRecord {
     public var startedAt: Date
     public var endedAt: Date?
     public var pickupsData: Data
+    // Added in v2; optional so stores from v1 migrate without loss.
+    public var afterMoodRaw: String?
+    public var afterNote: String?
 
     public init(_ s: Session) {
         id = s.id
@@ -15,11 +18,15 @@ public final class SessionRecord {
         startedAt = s.startedAt
         endedAt = s.endedAt
         pickupsData = (try? JSONEncoder().encode(s.pickups)) ?? Data()
+        afterMoodRaw = s.afterMood?.rawValue
+        afterNote = s.afterNote
     }
 
     func update(from s: Session) {
         endedAt = s.endedAt
         pickupsData = (try? JSONEncoder().encode(s.pickups)) ?? Data()
+        afterMoodRaw = s.afterMood?.rawValue
+        afterNote = s.afterNote
     }
 
     public var session: Session {
@@ -27,7 +34,9 @@ public final class SessionRecord {
                 mode: Mode(rawValue: modeRaw) ?? .date,
                 startedAt: startedAt,
                 endedAt: endedAt,
-                pickups: (try? JSONDecoder().decode([Pickup].self, from: pickupsData)) ?? [])
+                pickups: (try? JSONDecoder().decode([Pickup].self, from: pickupsData)) ?? [],
+                afterMood: afterMoodRaw.flatMap(Mood.init(rawValue:)),
+                afterNote: afterNote)
     }
 }
 

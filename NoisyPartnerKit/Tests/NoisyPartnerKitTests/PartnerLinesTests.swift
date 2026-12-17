@@ -70,3 +70,13 @@ private func allStreakLines(_ minutes: Int) -> [String] { PartnerLines.streakLin
     #expect(PartnerLines.seed(for: a) == PartnerLines.seed(for: a))
     #expect(PartnerLines.seed(for: a) != PartnerLines.seed(for: b))
 }
+
+@Test func afterFeelingReplies() {
+    var lines = PartnerLines(seed: 3)
+    let reply = lines.line(for: .afterFeeling(.happy))
+    #expect(PartnerLines.afterFeelingLines(mood: .happy).contains(reply))
+    #expect(PartnerLines.afterFeelingLines(mood: .happy).contains("Noted. Proud of us."))
+    #expect(Mood.allCases.allSatisfy { PartnerLines.afterFeelingLines(mood: $0).count >= 2 })
+    #expect(PartnerLines.afterFeelingLines(mood: nil).count >= 2)
+    #expect(PartnerLines.allLines.contains("Noted. Proud of us."))
+}
