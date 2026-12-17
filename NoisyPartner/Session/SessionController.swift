@@ -29,6 +29,8 @@ private let log = Logger(subsystem: "app.noisypartner", category: "session")
     private(set) var expression: PartnerExpression = .content
     private(set) var lastSummary: SessionSummary?
     private(set) var closingLine: String = ""
+    /// The partner's reply to the after-session note; empty until a mood or note is set.
+    private(set) var afterFeelingReply: String = ""
 
     private let motion: MotionSource
     private let store: SessionStore
@@ -108,10 +110,23 @@ private let log = Logger(subsystem: "app.noisypartner", category: "session")
         save(s)
         let summary = SessionSummary(s, now: endDate)
         lastSummary = summary
-        say(.sessionEnd(summary, s.mode))
-        closingLine = lines.closingLine(for: summary)
+        // Seeded by session id, so History shows the same headline and closing later.
+        var sessionLines = PartnerLines(seed: PartnerLines.seed(for: s.id))
+        let situation: Situation = SNR(s).map { .sessionScored(signalPercent: $0.signalPercent) } ?? .sessionEnd(summary, s.mode)
+        partnerLine = sessionLines.line(for: situation)
+        expression = sessionLines.expression(for: situation)
+        closingLine = sessionLines.closingLine(for: summary)
         phase = .summary
         return summary
+    }
+
+    /// Saves how the person feels after the session (both optional) and sets the partner's reply.
+    func setAfterFeeling(mood: Mood?, note: String?) {
+        guard var s = session else { return }
+        s.setAfterFeeling(mood: mood, note: note)
+        session = s
+        afterFeelingReply = AfterFeelingCard.reply(for: s)
+        persist()
     }
 
     func returnToStart() {
@@ -240,6 +255,21 @@ extension SessionController {
         case "facedown": phase = .faceDown; say(.longStreak(minutes: 30))
         case "pickup": session?.recordPickup(at: now()); phase = .prompting; say(.pickedUp)
         case "summary": end()
+        case "history":
+            // 14 days of sample sessions ending today, a few days skipped.
+            session = nil
+            let day: TimeInterval = 86_400
+            for back in 0..<14 where ![2, 5, 9].contains(back) {
+                let start = now().addingTimeInterval(-Double(back) * day - 3 * 3600)
+                var d = Session(mode: back % 2 == 0 ? .workStudy : .eating, startedAt: start)
+                for k in 0..<(back % 4 + 1) {
+                    let at = start.addingTimeInterval(Double(k + 1) * 420)
+                    d.recordPickup(at: at); d.answerLatest(mood: .meh, reason: .message, note: nil)
+                    d.recordPutBack(at: at.addingTimeInterval(Double(20 + back * 9)))
+                }
+                d.end(at: start.addingTimeInterval(40 * 60))
+                save(d)
+            }
         default: break
         }
     }

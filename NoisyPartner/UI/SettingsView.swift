@@ -8,6 +8,9 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationStack {
+            ZStack {
+            Palette.ground.ignoresSafeArea()
+            SceneBackground(phase: .idle)
             Form {
                 Section("When you pick up the phone") {
                     ForEach(Mode.allCases, id: \.self) { mode in
@@ -19,6 +22,8 @@ struct SettingsView: View {
                         }
                     }
                 }
+            }
+            .scrollContentBackground(.hidden)
             }
             .navigationTitle("Settings")
             .toolbar { Button("Done") { dismiss() } }

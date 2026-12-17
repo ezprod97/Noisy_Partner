@@ -12,6 +12,8 @@ public enum Situation: Sendable {
     case putBack
     case longStreak(minutes: Int)
     case sessionEnd(SessionSummary, Mode)
+    case sessionScored(signalPercent: Int)
+    case afterFeeling(Mood?)
 }
 
 /// Small deterministic generator so line choice can be seeded in tests.
@@ -75,6 +77,8 @@ public struct PartnerLines: Sendable {
             + answeredLines(mood: .meh, reason: nil)
             + [0, 2, 9].flatMap { n in Mode.allCases.map { headline(pickups: n, mode: $0) } }
             + closingPool
+            + [90, 75, 50].flatMap(snrLines(signalPercent:))
+            + ([nil] + Mood.allCases.map(Optional.some)).flatMap(afterFeelingLines(mood:))
     }
 
     static func headline(pickups n: Int, mode: Mode) -> String {
@@ -92,6 +96,34 @@ public struct PartnerLines: Sendable {
         }
     }
 
+    /// Summary headlines by SNR band: on target (≥ 80), close (70–79), noisy (< 70).
+    public static func snrLines(signalPercent p: Int) -> [String] {
+        if p >= SNR.target {
+            return ["Clean signal. Above the line.", "Crystal clear. I barely heard the phone.", "All signal. I'm framing this one."]
+        } else if p >= 70 {
+            return ["Close. A little static.", "Almost clean. One less pickup and we're there.", "A bit of hiss. Still a good one."]
+        }
+        return ["Noisy one. Happens. Next round's yours.", "Lots of static today. I'm still here.", "Loud session. We'll tune it next time."]
+    }
+
+    /// The partner's reply once an after-session mood or note is set.
+    public static func afterFeelingLines(mood: Mood?) -> [String] {
+        switch mood {
+        case .happy: return ["Noted. Proud of us.", "Look at you, glowing."]
+        case .meh: return ["Meh is honest. I'll take it.", "Noted. Tomorrow we aim for good."]
+        case .tired: return ["Tired but you did it. Rest now.", "Noted. Go recharge. You, not the phone."]
+        case .anxious: return ["Noted. Breathe. You showed up anyway.", "Thanks for telling me. One step at a time."]
+        case .stressed: return ["Stressed and still focused? Respect.", "Noted. Be gentle with yourself tonight."]
+        case .none: return ["Noted. I'll keep it safe.", "Written down. Thanks for sharing."]
+        }
+    }
+
+    /// A stable seed per session, so its lines stay the same every time History opens.
+    public static func seed(for id: UUID) -> UInt64 {
+        let b = id.uuid
+        return [b.0, b.1, b.2, b.3, b.4, b.5, b.6, b.7].reduce(0) { $0 << 8 | UInt64($1) }
+    }
+
     static let closingPool = ["Next time, bored means look up. I'll be fine.", "Same time tomorrow?", "I had fun. Did you?"]
 
     // MARK: API
@@ -105,6 +137,8 @@ public struct PartnerLines: Sendable {
         case .putBack: return pick(Self.putBackLines)
         case .longStreak(let minutes): return pick(Self.streakLines(minutes: minutes))
         case .sessionEnd(let summary, let mode): return Self.headline(pickups: summary.pickupCount, mode: mode)
+        case .sessionScored(let p): return pick(Self.snrLines(signalPercent: p))
+        case .afterFeeling(let mood): return pick(Self.afterFeelingLines(mood: mood))
         }
     }
 
@@ -127,6 +161,8 @@ public struct PartnerLines: Sendable {
             }
         case .longStreak: return .asleep
         case .sessionEnd(let summary, _): return summary.pickupCount <= 3 ? .proud : .content
+        case .sessionScored(let p): return p >= SNR.target ? .proud : p >= 70 ? .content : .annoyed
+        case .afterFeeling: return .happy
         }
     }
 

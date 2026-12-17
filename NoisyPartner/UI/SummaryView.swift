@@ -3,23 +3,38 @@ import SwiftUI
 
 struct SummaryView: View {
     let summary: SessionSummary
+    let session: Session
     let headline: String
     let closing: String
     let doneTitle: String
     let onDone: () -> Void
+    /// Shown at the end of a session only; from History it would be circular.
+    var onHistory: (() -> Void)? = nil
+    /// Saves the after-session mood and note; the card is hidden when nil.
+    var onAfterFeeling: ((Mood?, String?) -> Void)? = nil
 
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
                 HStack(spacing: 16) {
-                    PartnerFace(expression: summary.pickupCount <= 3 ? .proud : .content, size: 84)
+                    PartnerFace(expression: face, size: 84)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("\(summary.mode.title) · \(formatMinutes(summary.duration))").font(.ui(14)).foregroundStyle(Palette.muted)
+                        Text("\(summary.mode.title) · \(formatMinutes(summary.duration)) · \(session.startedAt.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))").font(.ui(14)).foregroundStyle(Palette.muted)
                         Text(headline).font(.display(26)).foregroundStyle(Palette.text)
                             .accessibilityAddTraits(.isHeader)
                     }
                     Spacer(minLength: 0)
                 }
+
+                if let snr = SNR(session) {
+                    SNRCard(snr: snr)
+                    NoiseStrip(session: session)
+                } else {
+                    Text("Too short to score").font(.ui(15)).foregroundStyle(Palette.muted)
+                        .frame(maxWidth: .infinity).padding(14).background(Palette.card, in: .rect(cornerRadius: 18))
+                }
+
+                if let onAfterFeeling { AfterFeelingCard(session: session, onChange: onAfterFeeling) }
 
                 HStack(spacing: 12) {
                     StatTile(label: "Pickups", value: "\(summary.pickupCount)")
@@ -37,10 +52,21 @@ struct SummaryView: View {
 
                 if !closing.isEmpty { QuotePanel(text: closing, size: 18) }
 
-                Button(doneTitle, action: onDone).buttonStyle(PrimaryButtonStyle()).padding(.top, 8)
+                HStack(spacing: 12) {
+                    if let onHistory {
+                        Button("History", action: onHistory).buttonStyle(SecondaryButtonStyle())
+                    }
+                    Button(doneTitle, action: onDone).buttonStyle(PrimaryButtonStyle())
+                }
+                .padding(.top, 8)
             }
             .padding(.horizontal, 24).padding(.top, 12).padding(.bottom, 20)
         }
+    }
+
+    private var face: PartnerExpression {
+        if let snr = SNR(session) { return PartnerLines(seed: 0).expression(for: .sessionScored(signalPercent: snr.signalPercent)) }
+        return summary.pickupCount <= 3 ? .proud : .content
     }
 }
 

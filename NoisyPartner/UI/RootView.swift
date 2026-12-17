@@ -17,6 +17,10 @@ struct RootView: View {
             content
         }
         .preferredColorScheme(.dark)
+        #if DEBUG
+        .task { if CommandLine.arguments.contains("history") { showHistory = true } }
+        .sheet(isPresented: .constant(CommandLine.arguments.contains("snrhelp"))) { SNRExplainerView() }
+        #endif
         .sheet(isPresented: $showHistory) { HistoryView(store: store) }
         .sheet(isPresented: $showSettings, onDismiss: { settingsVersion += 1 }) { SettingsView(soundSettings: soundSettings) }
     }
@@ -34,8 +38,10 @@ struct RootView: View {
                 .id(controller.session?.pickups.count ?? 0)
         case .summary:
             if let summary = controller.lastSummary {
-                SummaryView(summary: summary, headline: controller.partnerLine, closing: controller.closingLine,
-                            doneTitle: "New session") { controller.returnToStart() }
+                SummaryView(summary: summary, session: controller.session ?? Session(mode: summary.mode, startedAt: .now), headline: controller.partnerLine, closing: controller.closingLine,
+                            doneTitle: "New session", onDone: { controller.returnToStart() },
+                            onHistory: { controller.returnToStart(); showHistory = true },
+                            onAfterFeeling: { controller.setAfterFeeling(mood: $0, note: $1) })
             }
         }
     }

@@ -18,9 +18,22 @@ public struct Session: Codable, Equatable, Sendable, Identifiable {
     public let startedAt: Date
     public var endedAt: Date?
     public var pickups: [Pickup]
+    /// How the person felt once the session was over; both optional.
+    public private(set) var afterMood: Mood?
+    public private(set) var afterNote: String?
+    public static let afterNoteLimit = 140
 
-    public init(id: UUID = UUID(), mode: Mode, startedAt: Date, endedAt: Date? = nil, pickups: [Pickup] = []) {
+    public init(id: UUID = UUID(), mode: Mode, startedAt: Date, endedAt: Date? = nil, pickups: [Pickup] = [],
+                afterMood: Mood? = nil, afterNote: String? = nil) {
         self.id = id; self.mode = mode; self.startedAt = startedAt; self.endedAt = endedAt; self.pickups = pickups
+        setAfterFeeling(mood: afterMood, note: afterNote)
+    }
+
+    /// Trims the note, caps it at `afterNoteLimit` characters, and treats blank text as no note.
+    public mutating func setAfterFeeling(mood: Mood?, note: String?) {
+        afterMood = mood
+        let trimmed = (note ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        afterNote = trimmed.isEmpty ? nil : String(trimmed.prefix(Self.afterNoteLimit))
     }
 
     public mutating func recordPickup(at date: Date) {
@@ -51,16 +64,20 @@ public struct Session: Codable, Equatable, Sendable, Identifiable {
     }
 
     /// Spans when the phone lay untouched: start→first pickup, each return→next pickup, last return→end/now.
-    private func untouchedSpans(now: Date) -> [TimeInterval] {
+    func untouchedRanges(now: Date) -> [(from: Date, to: Date)] {
         let end = clamp(now)
-        var spans: [TimeInterval] = []
+        var ranges: [(from: Date, to: Date)] = []
         var from: Date? = startedAt
         for p in pickups {
-            if let f = from { spans.append(max(0, p.at.timeIntervalSince(f))) }
+            if let f = from { ranges.append((f, max(f, p.at))) }
             from = p.returnedAt
         }
-        if let f = from { spans.append(max(0, end.timeIntervalSince(f))) } else { spans.append(0) }
-        return spans
+        if let f = from { ranges.append((f, max(f, end))) } else { ranges.append((end, end)) }
+        return ranges
+    }
+
+    private func untouchedSpans(now: Date) -> [TimeInterval] {
+        untouchedRanges(now: now).map { $0.to.timeIntervalSince($0.from) }
     }
 
     public func longestUntouched(now: Date) -> TimeInterval { untouchedSpans(now: now).max() ?? 0 }
