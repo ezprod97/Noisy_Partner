@@ -1,7 +1,7 @@
 *.xcodeproj
 .build/
 DerivedData/
-Spikes/
+/Spikes/
 .superpowers/
 .swiftpm/
 xcuserdata/
